@@ -1,6 +1,6 @@
 {
   "name": "web-toolbox-portal",
-  "version": "1.3.2",
+  "version": "1.3.7",
   "private": true,
   "scripts": {
     "start": "node index.js"
