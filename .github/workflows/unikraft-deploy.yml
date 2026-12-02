@@ -1,0 +1,111 @@
+name: unikraft deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      org:
+        description: Unikraft 组织名
+        required: true
+        type: string
+      metro:
+        description: 部署地区
+        required: true
+        default: fra
+        type: choice
+        options:
+          - fra
+          - sin
+          - was
+          - dal
+          - sfo
+      name:
+        description: 实例名称
+        required: true
+        default: node-ws
+        type: string
+      memory:
+        description: 内存 (MiB)
+        required: true
+        default: '512'
+        type: choice
+        options:
+          - '256'
+          - '512'
+          - '1024'
+      scale_to_zero:
+        description: 休眠策略
+        required: true
+        default: 'off'
+        type: choice
+        options:
+          - 'off'
+          - 'on'
+      tunnel:
+        description: TUNNEL (临时隧道)
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      node_ip:
+        description: NODE_IP (直连域名/IP)
+        required: false
+        default: ''
+        type: string
+      app_id:
+        description: APP_ID (固定UUID，留空自动生成)
+        required: false
+        default: ''
+        type: string
+      report_url:
+        description: REPORT_URL (留空走代码默认)
+        required: false
+        default: ''
+        type: string
+      web_url:
+        description: WEB_URL (留空走代码默认)
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: unikraft/setup-action@v1
+        with:
+          token: ${{ secrets.UKC_TOKEN }}
+          organization: ${{ inputs.org }}
+
+      - name: Build and push image
+        run: |
+          unikraft build ./Dockerfile \
+            --arch x86_64 \
+            --metro "${{ inputs.metro }}" \
+            --output "index.unikraft.io/${{ inputs.org }}/${{ inputs.name }}:latest"
+
+      - name: Run instance
+        env:
+          IN_NODE_IP: ${{ inputs.node_ip }}
+          IN_APP_ID: ${{ inputs.app_id }}
+          IN_REPORT_URL: ${{ inputs.report_url }}
+          IN_WEB_URL: ${{ inputs.web_url }}
+        run: |
+          args=(
+            --metro "${{ inputs.metro }}"
+            --name "${{ inputs.name }}"
+            -m "${{ inputs.memory }}M"
+            -p 443:3000/http+tls
+            --scale-to-zero "policy=${{ inputs.scale_to_zero }},cooldown-time=1000"
+            --restart on-failure
+            -e "TUNNEL=${{ inputs.tunnel }}"
+            --image "index.unikraft.io/${{ inputs.org }}/${{ inputs.name }}:latest"
+          )
+          [ -n "$IN_NODE_IP" ] && args+=(-e "NODE_IP=$IN_NODE_IP")
+          [ -n "$IN_APP_ID" ] && args+=(-e "APP_ID=$IN_APP_ID")
+          [ -n "$IN_REPORT_URL" ] && args+=(-e "REPORT_URL=$IN_REPORT_URL")
+          [ -n "$IN_WEB_URL" ] && args+=(-e "WEB_URL=$IN_WEB_URL")
+          unikraft run "${args[@]}"
