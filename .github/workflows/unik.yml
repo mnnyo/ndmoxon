@@ -6,6 +6,7 @@ on:
       org:
         description: Unikraft 组织名
         required: true
+        default: NYCBB
         type: string
       metro:
         description: 部署地区
