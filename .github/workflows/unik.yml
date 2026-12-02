@@ -1,4 +1,4 @@
-name: unikraft deploy
+name: unik
 
 on:
   workflow_dispatch:
