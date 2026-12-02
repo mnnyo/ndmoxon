@@ -83,17 +83,11 @@ jobs:
 
       - name: Build and push image
         run: |
-          case "${{ inputs.metro }}" in
-            德国法兰克福) metro=fra ;;
-            新加坡) metro=sin ;;
-            美东华盛顿) metro=was ;;
-            美中达拉斯) metro=dal ;;
-            美西旧金山) metro=sfo ;;
-          esac
+          img="${{ inputs.org }}/${{ inputs.name }}"
+          img="${img,,}"
           unikraft build ./Dockerfile \
             --arch x86_64 \
-            --metro "$metro" \
-            --output "index.unikraft.io/${{ inputs.org }}/${{ inputs.name }}:latest"
+            --output "index.unikraft.io/$img:latest"
 
       - name: Run instance
         env:
@@ -102,6 +96,8 @@ jobs:
           IN_REPORT_URL: ${{ inputs.report_url }}
           IN_WEB_URL: ${{ inputs.web_url }}
         run: |
+          img="${{ inputs.org }}/${{ inputs.name }}"
+          img="${img,,}"
           case "${{ inputs.metro }}" in
             德国法兰克福) metro=fra ;;
             新加坡) metro=sin ;;
@@ -125,7 +121,7 @@ jobs:
             --scale-to-zero "policy=$s2z,cooldown-time=1000"
             --restart on-failure
             -e "TUNNEL=$tun"
-            --image "index.unikraft.io/${{ inputs.org }}/${{ inputs.name }}:latest"
+            --image "index.unikraft.io/$img:latest"
           )
           [ -n "$IN_NODE_IP" ] && args+=(-e "NODE_IP=$IN_NODE_IP")
           [ -n "$IN_APP_ID" ] && args+=(-e "APP_ID=$IN_APP_ID")
