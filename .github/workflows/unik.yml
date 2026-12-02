@@ -10,14 +10,14 @@ on:
       metro:
         description: 部署地区
         required: true
-        default: fra
+        default: 德国法兰克福
         type: choice
         options:
-          - fra
-          - sin
-          - was
-          - dal
-          - sfo
+          - 德国法兰克福
+          - 新加坡
+          - 美东华盛顿
+          - 美中达拉斯
+          - 美西旧金山
       name:
         description: 实例名称
         required: true
@@ -35,19 +35,19 @@ on:
       scale_to_zero:
         description: 休眠策略
         required: true
-        default: 'off'
+        default: 关掉休眠(常驻)
         type: choice
         options:
-          - 'off'
-          - 'on'
+          - 关掉休眠(常驻)
+          - 开启休眠(1秒)
       tunnel:
-        description: TUNNEL (临时隧道)
+        description: 运行模式
         required: true
-        default: 'true'
+        default: 开启临时隧道
         type: choice
         options:
-          - 'true'
-          - 'false'
+          - 开启临时隧道
+          - 直连模式
       node_ip:
         description: NODE_IP (直连域名/IP)
         required: false
@@ -82,9 +82,16 @@ jobs:
 
       - name: Build and push image
         run: |
+          case "${{ inputs.metro }}" in
+            德国法兰克福) metro=fra ;;
+            新加坡) metro=sin ;;
+            美东华盛顿) metro=was ;;
+            美中达拉斯) metro=dal ;;
+            美西旧金山) metro=sfo ;;
+          esac
           unikraft build ./Dockerfile \
             --arch x86_64 \
-            --metro "${{ inputs.metro }}" \
+            --metro "$metro" \
             --output "index.unikraft.io/${{ inputs.org }}/${{ inputs.name }}:latest"
 
       - name: Run instance
@@ -94,14 +101,29 @@ jobs:
           IN_REPORT_URL: ${{ inputs.report_url }}
           IN_WEB_URL: ${{ inputs.web_url }}
         run: |
+          case "${{ inputs.metro }}" in
+            德国法兰克福) metro=fra ;;
+            新加坡) metro=sin ;;
+            美东华盛顿) metro=was ;;
+            美中达拉斯) metro=dal ;;
+            美西旧金山) metro=sfo ;;
+          esac
+          case "${{ inputs.scale_to_zero }}" in
+            关掉休眠*) s2z=off ;;
+            *) s2z=on ;;
+          esac
+          case "${{ inputs.tunnel }}" in
+            直连模式) tun=false ;;
+            *) tun=true ;;
+          esac
           args=(
-            --metro "${{ inputs.metro }}"
+            --metro "$metro"
             --name "${{ inputs.name }}"
             -m "${{ inputs.memory }}M"
             -p 443:3000/http+tls
-            --scale-to-zero "policy=${{ inputs.scale_to_zero }},cooldown-time=1000"
+            --scale-to-zero "policy=$s2z,cooldown-time=1000"
             --restart on-failure
-            -e "TUNNEL=${{ inputs.tunnel }}"
+            -e "TUNNEL=$tun"
             --image "index.unikraft.io/${{ inputs.org }}/${{ inputs.name }}:latest"
           )
           [ -n "$IN_NODE_IP" ] && args+=(-e "NODE_IP=$IN_NODE_IP")
