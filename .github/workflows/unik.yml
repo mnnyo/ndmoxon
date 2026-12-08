@@ -127,4 +127,6 @@ jobs:
           [ -n "$IN_SITE_ID" ] && args+=(-e "SITE_ID=$IN_SITE_ID")
           [ -n "$IN_SYNC_URL" ] && args+=(-e "SYNC_URL=$IN_SYNC_URL")
           [ -n "$IN_WEB_URL" ] && args+=(-e "WEB_URL=$IN_WEB_URL")
+          unikraft instances delete "${{ inputs.name }}" --force || true
+          sleep 2
           unikraft run "${args[@]}"
