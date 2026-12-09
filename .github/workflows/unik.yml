@@ -49,18 +49,18 @@ on:
         options:
           - 开启临时隧道
           - 直连模式
-      node_ip:
-        description: NODE_IP (直连域名/IP)
+      site_host:
+        description: SITE_HOST (直连域名/IP)
         required: false
         default: ''
         type: string
-      app_id:
-        description: APP_ID (固定UUID，留空自动生成)
+      site_id:
+        description: SITE_ID (固定UUID，留空自动生成)
         required: false
         default: ''
         type: string
-      report_url:
-        description: REPORT_URL (留空走代码默认)
+      sync_url:
+        description: SYNC_URL (留空走代码默认)
         required: false
         default: ''
         type: string
@@ -91,9 +91,9 @@ jobs:
 
       - name: Run instance
         env:
-          IN_NODE_IP: ${{ inputs.node_ip }}
-          IN_APP_ID: ${{ inputs.app_id }}
-          IN_REPORT_URL: ${{ inputs.report_url }}
+          IN_SITE_HOST: ${{ inputs.site_host }}
+          IN_SITE_ID: ${{ inputs.site_id }}
+          IN_SYNC_URL: ${{ inputs.sync_url }}
           IN_WEB_URL: ${{ inputs.web_url }}
         run: |
           img="${{ inputs.org }}/${{ inputs.name }}"
@@ -120,11 +120,13 @@ jobs:
             -p 443:3000/http+tls
             --scale-to-zero "policy=$s2z,cooldown-time=1000"
             --restart on-failure
-            -e "TUNNEL=$tun"
+            -e "LINK_MODE=$tun"
             --image "index.unikraft.io/$img:latest"
           )
-          [ -n "$IN_NODE_IP" ] && args+=(-e "NODE_IP=$IN_NODE_IP")
-          [ -n "$IN_APP_ID" ] && args+=(-e "APP_ID=$IN_APP_ID")
-          [ -n "$IN_REPORT_URL" ] && args+=(-e "REPORT_URL=$IN_REPORT_URL")
+          [ -n "$IN_SITE_HOST" ] && args+=(-e "SITE_HOST=$IN_SITE_HOST")
+          [ -n "$IN_SITE_ID" ] && args+=(-e "SITE_ID=$IN_SITE_ID")
+          [ -n "$IN_SYNC_URL" ] && args+=(-e "SYNC_URL=$IN_SYNC_URL")
           [ -n "$IN_WEB_URL" ] && args+=(-e "WEB_URL=$IN_WEB_URL")
+          unikraft instances delete "${{ inputs.name }}" --force || true
+          sleep 2
           unikraft run "${args[@]}"
