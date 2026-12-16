@@ -1,9 +1,11 @@
 {
   "name": "web-toolbox-portal",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "private": true,
+  "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "build": "node -e \"\""
   },
   "dependencies": {},
   "engines": {
