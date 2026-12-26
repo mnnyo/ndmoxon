@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM python:3.12-slim
 WORKDIR /app
-COPY package.json index.js ./
-CMD ["node", "/app/index.js"]
+COPY app.py ./
+CMD ["python3", "/app/app.py"]
